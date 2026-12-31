@@ -4,7 +4,7 @@ import { App } from "./js/app.js";
 import { HOOPS } from "./js/hoops.js";
 
 const hoopId = { type: "string", enum: HOOPS.map((hoop) => hoop.id), description: "Hoop id from website_get_bench." };
-const format = { type: "string", enum: ["PES", "DST", "JEF", "EXP"] };
+const format = { type: "string", enum: ["PES", "DST", "JEF", "EXP", "VP3", "XXX"] };
 const input = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
 
 const ACTIONS = [

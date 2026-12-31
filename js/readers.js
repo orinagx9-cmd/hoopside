@@ -212,7 +212,92 @@ function readPes(bytes) {
   return r.finish("PES", used.filter(Boolean));
 }
 
-const READERS = { dst: readDst, pes: readPes, jef: readJef, exp: readExp };
+const hexColor = (bytes, p) => "#" + [0, 1, 2].map((k) => (bytes[p + k] ?? 0).toString(16).padStart(2, "0")).join("");
+
+function readVp3(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (new TextDecoder("latin1").decode(bytes.subarray(0, 5)) !== "%vsm%") throw new Error("This is not a VP3 file.");
+  let p = 6;
+  const skipText = () => { p += 2 + view.getUint16(p); };
+  const text = () => {
+    const n = view.getUint16(p);
+    p += 2 + n;
+    return new TextDecoder().decode(bytes.subarray(p - n, p)).replace(/\0/g, "").trim();
+  };
+  const point = () => { p += 8; return [view.getInt32(p - 8) / 100, -view.getInt32(p - 4) / 100]; };
+  skipText();
+  p += 7;
+  skipText();
+  p += 32;
+  const center = point();
+  p += 27;
+  skipText();
+  p += 24;
+  skipText();
+  const count = view.getUint16(p);
+  p += 2;
+  const r = new Recorder();
+  const used = [];
+  for (let i = 0; i < count; i += 1) {
+    p += 7;
+    const end = p + view.getUint32(p - 4);
+    if (end > bytes.length || end <= p) throw new Error("This VP3 file is damaged or cut short.");
+    if (i) r.color();
+    const start = point();
+    // Every colour block starts from its own absolute position.
+    const [x, y] = [start[0] + center[0], start[1] + center[1]];
+    if (x !== 0 && y !== 0) r.move(x - r.x, y - r.y);
+    const parts = bytes[p];
+    p += 2;
+    const color = hexColor(bytes, p + 6 * (parts - 1));
+    p += 6 * parts + 2;
+    text();
+    const name = text();
+    text();
+    used[r.blocks.length - 1] = [color, name];
+    p += 18;
+    while (p + 1 < end) {
+      if (bytes[p] !== 0x80) { r.stitch(s8(bytes[p]), s8(bytes[p + 1])); p += 2; continue; }
+      const control = bytes[p + 1];
+      p += 2;
+      if (control === 0x01) {
+        if (p + 3 >= end) break;
+        r.stitch(view.getInt16(p), view.getInt16(p + 2));
+        p += 6;
+      } else if (control === 0x03) r.trim();
+    }
+    p = end;
+  }
+  return r.finish("VP3", used);
+}
+
+function readXxx(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = view.getUint16(0x27, true);
+  const r = new Recorder();
+  const slots = [0];
+  let slot = 0;
+  let p = 0x100;
+  let ended = false;
+  while (p + 1 < bytes.length) {
+    const a = bytes[p];
+    if (a === 0x7d || a === 0x7e) { r.move(view.getInt16(p + 1, true), -view.getInt16(p + 3, true)); p += 5; continue; }
+    const b = bytes[p + 1];
+    if (a !== 0x7f) { r.stitch(s8(a), -s8(b)); p += 2; continue; }
+    const [x, y] = [s8(view.getUint8(p + 2)), -s8(view.getUint8(p + 3))];
+    p += 4;
+    if (b === 0x01) r.move(x, y);
+    else if (b === 0x03) { r.trim(); if (x || y) r.move(x, y); }
+    else if (b === 0x08 || (b >= 0x0a && b <= 0x17)) { r.color(); slot += 1; slots[r.blocks.length - 1] = slot; }
+    else if (b === 0x7f || b === 0x18) { ended = true; break; }
+  }
+  // The thread colours follow the end mark, four bytes each.
+  const table = p + 2;
+  const complete = ended && slots.every((i) => i < count) && table + 4 * count <= bytes.length;
+  return r.finish("XXX", complete ? slots.map((i) => [hexColor(bytes, table + 4 * i + 1)]) : []);
+}
+
+const READERS = { dst: readDst, pes: readPes, jef: readJef, exp: readExp, vp3: readVp3, xxx: readXxx };
 
 export const FORMATS = Object.keys(READERS).map((key) => key.toUpperCase());
 

@@ -41,7 +41,7 @@ export class Bench {
           this.problems.push({ file: file.name, reason: error instanceof RangeError ? "This ZIP file is damaged." : error.message });
         }
       } else if (isDesign(file.name)) added += this.addOne(file.name, file.bytes, null);
-      else this.problems.push({ file: file.name, reason: "Not a DST, PES, JEF, EXP or ZIP file." });
+      else this.problems.push({ file: file.name, reason: "Not a PES, DST, JEF, EXP, VP3, XXX or ZIP file." });
     }
     this.version += 1;
     return added;

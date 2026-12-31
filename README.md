@@ -2,7 +2,7 @@
 
 What fits my hoop tonight? Hoopside is a free page for people who embroider at home.
 
-- Open PES, DST, JEF, EXP files, or a ZIP of them. The files stay in the browser.
+- Open PES, DST, JEF, EXP, VP3, XXX files, or a ZIP of them. The files stay in the browser.
 - See which designs fit the chosen hoop, with size, threads and an estimated time.
 - Plan a session in the order that needs the fewest thread changes, then download it as a ZIP. Designs are never altered.
 - An in-page assistant can do the same by chat. It asks before saving anything.
