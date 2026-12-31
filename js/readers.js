@@ -293,7 +293,9 @@ function readXxx(bytes) {
   }
   // The thread colours follow the end mark, four bytes each.
   const table = p + 2;
-  const complete = ended && slots.every((i) => i < count) && table + 4 * count <= bytes.length;
+  // Some programs leave the count at zero and still write the usual 22 entries.
+  const size = count || 22;
+  const complete = ended && slots.every((i) => i < size && bytes[table + 4 * i] === 0) && table + 4 * size <= bytes.length;
   return r.finish("XXX", complete ? slots.map((i) => [hexColor(bytes, table + 4 * i + 1)]) : []);
 }
 
