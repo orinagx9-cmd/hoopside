@@ -2,6 +2,7 @@
 import { App } from "./js/app.js";
 import { fit } from "./js/hoops.js";
 import { FORMATS } from "./js/readers.js";
+import * as store from "./js/store.js";
 import { drawStage, drawThumb } from "./js/draw.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,7 @@ const PAGE_SIZE = 60;
 let selected = null;
 let visible = PAGE_SIZE;
 let thumbs = new Map();
+let opened = [];
 
 function make(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -84,6 +86,7 @@ function renderCards() {
   const total = bench.designs.size;
   $("bench-note").textContent = !total ? "No designs open. Add your files to start."
     : `${bench.samples ? "These are sample designs. Add your own files to replace them. " : ""}${found.matches} of ${total} shown.`;
+  $("close-all").hidden = !total || bench.samples;
   $("problems").hidden = !bench.problems.length;
   $("problems").querySelector("summary").textContent = `${bench.problems.length} files could not be opened`;
   $("problems").querySelector("ul").replaceChildren(...bench.problems.slice(0, 100).map((item) => make("li", { textContent: `${item.file}: ${item.reason}` })));
@@ -132,13 +135,49 @@ function render() {
   if (key) document.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
 }
 
+// Storage can be full or switched off. The page then works the same, but forgets on reload.
+const forgetful = (error) => console.warn("Could not remember the designs in this browser", error);
+
+function remember() {
+  const ids = [...bench.designs.keys()];
+  store.save("plan", { samples: bench.samples, hoopId: bench.hoopId, speed: bench.speed, session: bench.session.map((id) => ids.indexOf(id)) }).catch(forgetful);
+}
+
+function restorePlan(plan) {
+  if (!plan) return;
+  page.setHoop(plan);
+  const ids = [...bench.designs.keys()];
+  if (plan.samples === bench.samples) page.planSession({ designIds: plan.session.map((i) => ids[i]).filter(Boolean) });
+}
+
 async function openFiles(list) {
   if (!list.length) return;
   $("bench-note").textContent = "Reading files…";
   const files = await Promise.all([...list].map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
   thumbs = new Map();
   selected = null;
+  if (bench.samples) opened = [];
+  opened.push(...files);
   await page.addFiles(files);
+  store.save("files", opened).catch(forgetful);
+}
+
+async function closeAll() {
+  opened = [];
+  thumbs = new Map();
+  page.clear();
+  say({ ok: true });
+  await store.erase().catch(forgetful);
+}
+
+async function start() {
+  const [files, plan] = await Promise.all([store.load("files"), store.load("plan")]).catch((error) => { forgetful(error); return []; });
+  if (files?.length) {
+    opened = files;
+    await page.addFiles(files);
+  } else await openSamples();
+  restorePlan(plan);
+  page.onChange(remember);
 }
 
 async function openSamples() {
@@ -171,12 +210,13 @@ $("fits").addEventListener("change", () => { visible = PAGE_SIZE; renderCards();
 $("files").addEventListener("change", async (event) => { await openFiles(event.target.files); event.target.value = ""; });
 $("download").addEventListener("click", () => say(page.downloadSession({ format: $("format").value, expectedVersion: bench.version })));
 $("clear-session").addEventListener("click", () => say(page.planSession({ designIds: [] })));
+$("close-all").addEventListener("click", closeAll);
 document.addEventListener("dragover", (event) => event.preventDefault());
 document.addEventListener("drop", (event) => { event.preventDefault(); openFiles(event.dataTransfer.files); });
 new ResizeObserver(renderStage).observe($("stage"));
 page.onChange(render);
 render();
-openSamples().catch((error) => {
+start().catch((error) => {
   console.error("Samples could not load", error);
   $("bench-note").textContent = "The sample designs could not load. You can still add your own files.";
 });

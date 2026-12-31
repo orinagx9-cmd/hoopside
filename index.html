@@ -17,7 +17,7 @@
   <div class="add">
     <label class="button" for="files">Add design files</label>
     <input id="files" type="file" multiple accept=".pes,.dst,.jef,.exp,.zip">
-    <span>PES, DST, JEF, EXP or a ZIP of them. Files stay in this browser.</span>
+    <span>PES, DST, JEF, EXP or a ZIP of them. Files stay in this browser, which remembers them until you close them.</span>
   </div>
 </header>
 
@@ -41,6 +41,7 @@
         <label class="check"><input id="fits" type="checkbox" checked> Only what fits</label>
       </div>
       <p id="bench-note" role="status"></p>
+      <button id="close-all" type="button" class="plain" hidden>Close all designs</button>
       <ul id="cards"></ul>
       <details id="problems" hidden><summary></summary><ul></ul></details>
     </section>
