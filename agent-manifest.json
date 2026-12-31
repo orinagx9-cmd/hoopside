@@ -1,0 +1,80 @@
+{
+  "brand": "Hoopside Assistant",
+  "networks": [
+    {
+      "name": "hoopside",
+      "front_man": "hoopside_assistant",
+      "hocon": "./hoopside.network.json",
+      "description": "Find the embroidery designs that fit your hoop, plan an evening of stitching with few thread changes, and pack the files for your machine.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which of my designs fit a Brother 4x4 hoop?",
+        "Plan about an hour of stitching with as few thread changes as possible.",
+        "Switch to the Janome 140 x 200 hoop and show what fits now.",
+        "Pack tonight's session as PES files.",
+        "Can you convert my DST file to PES?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "hoopside",
+    "front_man": "hoopside_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#14584a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "hoopside",
+        "front_man": "hoopside_assistant",
+        "aliases": [
+          "hoopside",
+          "hoopside_assistant"
+        ],
+        "url": "hoopside"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_bench",
+      "find_designs",
+      "set_hoop",
+      "plan_session",
+      "download_session"
+    ]
+  }
+}

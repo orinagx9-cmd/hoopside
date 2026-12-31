@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "hoopside"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoopside: what fits my hoop tonight?</title>
+<meta name="description" content="Open your PES, DST, JEF and EXP embroidery files in the browser, see what fits your hoop and plan a stitching session with few thread changes. Files are not uploaded.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="page.js"></script>
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header class="top">
+  <h1>Hoopside</h1>
+  <p>Open your embroidery files, see what fits your hoop, and stitch in the order that needs the fewest thread changes.</p>
+  <div class="add">
+    <label class="button" for="files">Add design files</label>
+    <input id="files" type="file" multiple accept=".pes,.dst,.jef,.exp,.zip">
+    <span>PES, DST, JEF, EXP or a ZIP of them. Files stay in this browser.</span>
+  </div>
+</header>
+
+<main>
+  <div class="work">
+    <section class="mat" aria-labelledby="mat-title">
+      <canvas id="stage" role="img" aria-label="No design selected"></canvas>
+      <div class="mat-foot">
+        <div><h2 id="mat-title">Nothing in the hoop</h2><p id="mat-facts"></p></div>
+        <div class="controls">
+          <label>Hoop <select id="hoop"></select></label>
+          <label>Stitches per minute <input id="speed" type="number" min="200" max="1200" step="50"></label>
+        </div>
+      </div>
+    </section>
+
+    <section class="bench" aria-labelledby="bench-title">
+      <div class="bench-head">
+        <h2 id="bench-title">Designs</h2>
+        <label class="search">Find by name <input id="search" type="search" autocomplete="off"></label>
+        <label class="check"><input id="fits" type="checkbox" checked> Only what fits</label>
+      </div>
+      <p id="bench-note" role="status"></p>
+      <ul id="cards"></ul>
+      <details id="problems" hidden><summary></summary><ul></ul></details>
+    </section>
+  </div>
+
+  <div class="side">
+    <section class="session" aria-labelledby="session-title">
+      <h2 id="session-title">Tonight's session</h2>
+      <p id="session-facts" role="status"></p>
+      <ol id="session"></ol>
+      <div class="session-foot">
+        <label>Format <select id="format"></select></label>
+        <button id="download" type="button">Download session</button>
+        <button id="clear-session" type="button" class="plain">Clear</button>
+      </div>
+      <p id="message" role="alert"></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Hoopside</h2>
+      <p>Say what you want to stitch. The assistant searches your designs, changes the hoop and plans the session on this page.</p>
+      <p class="assistant-note">Design files stay in your browser. Your messages, and the design names, sizes and thread lists the assistant reads, go to the AI provider you choose in the settings. It asks before saving anything to your computer.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Times are estimates: stitches divided by speed, plus one minute for each thread change. Hoop sizes are the makers' published stitching fields. Check the size on your own machine before you stitch.</p>
+  <p>Built with AI assistance. The sample designs were made for this site. File formats follow <a href="THIRD-PARTY-pyembroidery.txt">pyembroidery</a> (MIT). Not affiliated with Brother or Janome.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "hoopside",
+      "front_man": "hoopside_assistant",
+      "aliases": [
+        "hoopside",
+        "hoopside_assistant"
+      ],
+      "url": "hoopside"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
