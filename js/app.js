@@ -30,7 +30,9 @@ class Page {
     return this.changed(this.bench.setHoop(hoopId, speed));
   }
 
-  planSession({ designIds }) {
+  planSession({ designIds, targetMinutes, format }) {
+    if (targetMinutes !== undefined) return this.changed(this.bench.setSessionForTime(targetMinutes, { ids: designIds, format }));
+    if (!designIds) return { ok: false, reason: "Give design ids, a time, or both.", field: "designIds" };
     return this.changed(this.bench.setSession(designIds));
   }
 

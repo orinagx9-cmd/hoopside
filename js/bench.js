@@ -5,6 +5,7 @@ import { unzip, zip } from "./zip.js";
 import { HOOPS, fit } from "./hoops.js";
 
 const MAX_SESSION = 8;
+const MAX_POOL = 24;
 const SPEEDS = { min: 200, max: 1200 };
 const CHANGE_MINUTES = 1;
 
@@ -115,6 +116,7 @@ export class Bench {
       matches: hits.length,
       shown: Math.min(hits.length, limit),
       designs: hits.slice(0, limit).map((design) => this.summary(design, hoop)),
+      openDesignsThatDoNotFit: [...this.designs.values()].filter((design) => fit(design.widthMm, design.heightMm, hoop) === "no").map((design) => design.name).slice(0, 50),
     };
   }
 
@@ -166,6 +168,45 @@ export class Bench {
     return { ok: true, version: this.version, session: this.sessionState() };
   }
 
+  /** Fill the time: the fitting designs that come closest to it without going over. */
+  setSessionForTime(targetMinutes, { ids, format } = {}) {
+    for (const id of ids || []) if (!this.designs.has(id)) return refuse(`There is no design ${id} on the bench.`, "designIds");
+    let pool = (ids ? [...new Set(ids)].map((id) => this.designs.get(id)) : [...this.designs.values()])
+      .filter((design) => fit(design.widthMm, design.heightMm, this.hoop) !== "no" && (!format || design.files.some((file) => file.format === format)))
+      .map((design) => ({ id: design.id, time: design.stitches / this.speed + design.blocks.length * CHANGE_MINUTES }));
+    if (!pool.length) return refuse(`None of these designs fit ${this.hoop.label}${format ? ` as ${format}` : ""}.`, "designIds");
+    pool = pool.filter((item) => Math.round(item.time - CHANGE_MINUTES) <= targetMinutes).sort((a, b) => b.time - a.time);
+    if (!pool.length) return refuse(`No design that fits ${this.hoop.label} takes ${targetMinutes} minutes or less.`, "targetMinutes");
+    // A long list is thinned evenly, so short and long designs both stay in.
+    if (pool.length > MAX_POOL) pool = Array.from({ length: MAX_POOL }, (_, i) => pool[Math.floor(i * pool.length / MAX_POOL)]);
+    // Sets inside the time, grouped by minutes. A shared spool can only shorten a set.
+    const groups = new Map();
+    const walk = (start, chosen, time) => {
+      if (chosen.length) {
+        const minutes = Math.max(1, Math.round(time));
+        if (!groups.has(minutes)) groups.set(minutes, []);
+        if (groups.get(minutes).length < 40) groups.get(minutes).push([...chosen]);
+      }
+      if (chosen.length === MAX_SESSION) return;
+      for (let i = start; i < pool.length; i += 1) {
+        if (Math.round(time + pool[i].time) > targetMinutes) continue;
+        chosen.push(pool[i].id);
+        walk(i + 1, chosen, time + pool[i].time);
+        chosen.pop();
+      }
+    };
+    walk(0, [], -CHANGE_MINUTES);
+    let best = null;
+    for (const key of [...groups.keys()].sort((a, b) => b - a).slice(0, 5)) {
+      for (const set of groups.get(key)) {
+        const order = this.bestOrder(set);
+        const { minutes, threadLoads } = this.sessionState(order);
+        if (!best || minutes > best.minutes || (minutes === best.minutes && threadLoads < best.threadLoads)) best = { order, minutes, threadLoads };
+      }
+    }
+    return this.setSession(best.order);
+  }
+
   /** Two unnamed colours are never treated as the same spool. */
   carriesOver(fromId, toId) {
     const from = this.designs.get(fromId);
@@ -205,10 +246,10 @@ export class Bench {
     return order;
   }
 
-  sessionState() {
-    const designs = this.session.map((id) => this.designs.get(id));
+  sessionState(ids = this.session) {
+    const designs = ids.map((id) => this.designs.get(id));
     let kept = 0;
-    for (let i = 1; i < this.session.length; i += 1) kept += this.carriesOver(this.session[i - 1], this.session[i]) ? 1 : 0;
+    for (let i = 1; i < ids.length; i += 1) kept += this.carriesOver(ids[i - 1], ids[i]) ? 1 : 0;
     const threadLoads = designs.reduce((sum, design) => sum + design.blocks.length, 0) - kept;
     const stitches = designs.reduce((sum, design) => sum + design.stitches, 0);
     return {

@@ -42,11 +42,13 @@ const ACTIONS = [
   },
   {
     name: "plan_session",
-    description: "Replace the stitching session on the page with these designs. The site itself puts them in the order with the fewest thread changes, so do not work out an order. Include designs already in the session that should stay. An empty list clears it. Refuses designs that do not fit the hoop. Returns the order, thread loads, minutes and the new version.",
+    description: "Replace the stitching session on the page. For a length of time, give targetMinutes: the site itself picks the fitting designs that come closest without going over, from designIds or, without ids, from everything open. Without targetMinutes the session is exactly designIds. The site puts them in the order with the fewest thread changes, so do not work out an order. Include designs already in the session that should stay. An empty list clears it. Refuses designs that do not fit the hoop. Returns the order, thread loads, minutes and the new version.",
     effect: "write",
     inputSchema: input({
-      designIds: { type: "array", maxItems: 8, items: { type: "string", maxLength: 12 }, description: "Design ids from website_find_designs." },
-    }, ["designIds"]),
+      targetMinutes: { type: "integer", minimum: 1, maximum: 2000, description: "Longest total time. The site does the adding up." },
+      format: { ...format, description: "With targetMinutes: only designs that have this file format." },
+      designIds: { type: "array", maxItems: 50, items: { type: "string", maxLength: 12 }, description: "Leave this out unless the visitor named or described particular designs. Only ids that website_find_designs returned in this turn. A session holds at most 8." },
+    }),
     execute: (args) => App.page.planSession(args),
   },
   {
