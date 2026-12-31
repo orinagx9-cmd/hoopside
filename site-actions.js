@@ -3,7 +3,7 @@
 import { App } from "./js/app.js";
 import { HOOPS } from "./js/hoops.js";
 
-const hoopId = { type: "string", enum: HOOPS.map((hoop) => hoop.id), description: "Hoop id from website_get_bench." };
+const hoopId = { type: "string", enum: HOOPS.map((hoop) => hoop.id), description: `Hoop id. ${HOOPS.map((hoop) => `${hoop.id} is ${hoop.label}`).join("; ")}.` };
 const format = { type: "string", enum: ["PES", "DST", "JEF", "EXP", "VP3", "XXX"] };
 const input = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
 
@@ -17,7 +17,7 @@ const ACTIONS = [
   },
   {
     name: "find_designs",
-    description: "Search the open designs. Every filter is optional and they combine. Returns id, name, size in mm, whether it fits the hoop (yes, turned or no), stitches, threads in order, estimated minutes and file formats. matches is the full count; shown may be smaller.",
+    description: "Look up the open designs. Call it first for every question about designs: which fit, which do not fit or are too big, what else there is, a design's size, colors or time. Without filters it returns everything. Returns id, name, size in mm, whether it fits the hoop (yes, turned or no), stitches, threads in order, estimated minutes and file formats, and openDesignsThatDoNotFit with the names that are too big. matches is the full count; shown may be smaller.",
     effect: "read",
     inputSchema: input({
       hoopId,

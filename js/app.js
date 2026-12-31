@@ -7,6 +7,7 @@ class Page {
     this.listeners = new Set();
     /** Set by page.js: receives (fileName, bytes) and starts the browser download. */
     this.saver = null;
+    this.savedVersion = null;
   }
 
   onChange(listener) {
@@ -45,6 +46,7 @@ class Page {
     if (!pack.ok) return pack;
     if (!this.saver) return { ok: false, reason: "This page cannot save files here.", field: "session" };
     this.saver(pack.fileName, pack.bytes);
+    this.savedVersion = this.bench.version;
     const { bytes, ...receipt } = pack;
     return { ...receipt, note: "The browser was asked to save the ZIP. The files inside are unchanged copies." };
   }
